@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>H-1B Sponsor Check</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <h1>H-1B Sponsor Check</h1>
+    <span id="coverage" class="muted"></span>
+  </header>
+
+  <form id="search-form" autocomplete="off">
+    <input id="q" type="search" placeholder="Company name, e.g. Stripe" autofocus aria-label="Company name">
+  </form>
+
+  <main id="result" aria-live="polite"></main>
+
+  <footer class="muted">
+    Unofficial. Data: USCIS H-1B Employer Data Hub. Counts are workers approved or denied on USCIS's first decision,
+    not job openings.
+  </footer>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

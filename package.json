@@ -1,0 +1,9 @@
+{
+  "name": "h1b-sponsorship-lookup",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"tests/js/*.test.mjs\"",
+    "test:py": "python -m unittest discover -s tests"
+  }
+}
