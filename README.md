@@ -1,4 +1,4 @@
-# H-1B Sponsorship Lookup (Chrome extension)
+# H-1B Sponsor Check (Chrome extension)
 
 Shows USCIS H-1B petition history for the company you're looking at on LinkedIn Jobs and other job sites.
 Data source: [USCIS H-1B Employer Data Hub](https://www.uscis.gov/tools/reports-and-studies/h-1b-employer-data-hub).
@@ -9,19 +9,29 @@ Data source: [USCIS H-1B Employer Data Hub](https://www.uscis.gov/tools/reports-
 - [x] **Phase 3: job-site integration** (badges on LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby; popup detects the company on any page)
 - [x] **Phase 4a: parent companies** (brand → parent's USCIS record, built offline from Wikidata)
 - [ ] Phase 4b: search + AI resolver backend for names no table covers (needs a hosted service and API keys)
-- [x] **Phase 5: Chrome Web Store release package** (icons, privacy policy, listing, screenshots, upload zip); submission pending
+- [x] **Phase 5: Chrome Web Store release package** (icons, privacy policy, listing, screenshots, upload zip); v1.0.1 submitted for review
 
-## Install the extension (development)
+## Install the extension
 
-1. Build the index into the extension (once, and again after a data update):
-   ```powershell
-   python pipeline/build_index.py --input data/raw --out dist --since 2019 --copy-to extension/data
-   python pipeline/build_parents.py
-   ```
+**Easiest:** install it from the Chrome Web Store (link here once the listing is live).
+
+**From this repo** (no build needed: the data files are already in `extension/data/`). Works in Chrome, Edge,
+Brave and other Chromium browsers:
+
+1. Get the code: on GitHub click **Code → Download ZIP** and unzip it, or
+   `git clone https://github.com/AadeshKabra/Sponsorship-Extension.git`.
 2. In Chrome, open `chrome://extensions` and switch on **Developer mode** (top right).
-3. Click **Load unpacked** and choose the `extension` folder.
-4. Pin "H-1B Sponsor Check" from the puzzle-piece menu, click it, and type a company name.
+3. Click **Load unpacked** and choose the `extension` folder inside it (the one that contains `manifest.json`).
+4. Pin "H-1B Sponsor Check" from the puzzle-piece menu, click it, and type a company name. On job sites, badges
+   appear next to company names; refresh any job tab that was already open.
 
+Keep the folder where it is: Chrome loads the extension from it. To update, replace the folder with a newer
+download (or `git pull`) and click the reload icon on the extension's card in `chrome://extensions`. Chrome may
+show a "developer mode extensions" notice at startup; that's normal for extensions not installed from the store.
+
+### For development
+To rebuild the data yourself (new fiscal year, pipeline changes), see [Phase 1](#phase-1-build-the-index) below;
+the raw USCIS files aren't in the repo.
 After changing extension code, click the reload icon on the extension's card in `chrome://extensions`.
 
 ### On job sites

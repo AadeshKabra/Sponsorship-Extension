@@ -1,14 +1,16 @@
 # Chrome Web Store listing
 
 Copy these into the Developer Dashboard. Everything here matches what the extension does; keep it
-that way, since the store rejects listings that overstate.
+that way, since the store rejects listings that overstate. Don't list other companies' or sites'
+names in the description or summary: v1.0.0 was rejected as "keyword spam" for naming the job
+sites it works on.
 
 ## Store listing tab
 
 **Name** (from the manifest): H-1B Sponsor Check
 
 **Summary** (from the manifest, 132 characters max):
-See a company's H-1B sponsorship history from public USCIS data while you browse LinkedIn and job sites. Unofficial.
+See a company's H-1B sponsorship history, from public USCIS data, right on job listings and career sites. Unofficial.
 
 **Category:** Tools (alternative: Productivity)
 
@@ -19,8 +21,7 @@ See a company's H-1B sponsorship history from public USCIS data while you browse
 Job hunting on a visa? Before you spend an hour on an application, see whether the company has
 actually sponsored H-1B workers.
 
-H-1B Sponsor Check adds a small badge next to company names on LinkedIn Jobs, Indeed, Greenhouse,
-Lever, Workday and Ashby job pages:
+H-1B Sponsor Check adds a small badge next to the company name on job listings and job pages:
 
 • Sponsors: regular new-hire H-1B approvals in the last 3 fiscal years
 • Some: a few approvals recently
@@ -28,14 +29,17 @@ Lever, Workday and Ashby job pages:
 • No record: no H-1B petitions found under that name
 • Check: several USCIS employers match the name; click to choose the right one
 
+On any other careers page, click the extension icon to look up the company, or type any company
+name into the search box.
+
 Click the badge, or the extension icon, for the details:
 • New-hire and continuing H-1B approvals and denials, by fiscal year (FY2019–FY2026)
 • The cities and states the company files from
 • The exact USCIS legal name that was matched, and how it was matched
 
-It finds the company's USCIS legal name for you. Job sites show brand names ("Google",
-"Mailchimp"), while USCIS records legal names ("GOOGLE LLC", "INTUIT INC"). The extension matches
-legal names, "doing business as" names, common brand names and parent companies, and lets you
+It finds the company's USCIS legal name for you. Job listings show brand names, while USCIS
+records legal names (for example "INC" or "LLC" entities, or a parent company). The extension
+matches legal names, "doing business as" names, brand names and parent companies, and lets you
 correct a match if it picked the wrong one. It remembers your correction.
 
 Private by design: all the data is inside the extension and every lookup happens on your computer.
@@ -43,8 +47,8 @@ No account, no tracking, no analytics, and no network requests.
 
 Data source: USCIS H-1B Employer Data Hub (public data). Counts are petitions approved or denied on
 USCIS's first decision, not job openings, and past sponsorship doesn't guarantee a company will
-sponsor a particular role. Unofficial; not affiliated with USCIS, the U.S. government, LinkedIn or
-any job site. Not legal advice.
+sponsor a particular role. Unofficial; not affiliated with USCIS or the U.S. government. Not legal
+advice.
 
 Open source: https://github.com/AadeshKabra/Sponsorship-Extension
 

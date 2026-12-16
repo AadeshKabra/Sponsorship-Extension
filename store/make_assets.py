@@ -56,7 +56,7 @@ def promo() -> Image.Image:
     img.paste(icon(84, 0), (36, 44), icon(84, 0))
     d.text((36, 146), "H-1B Sponsor Check", font=font(32, bold=True), fill=WHITE)
     d.text((36, 192), "See a company's H-1B sponsorship history", font=font(17), fill=(220, 252, 231))
-    d.text((36, 216), "right on LinkedIn and job sites.", font=font(17), fill=(220, 252, 231))
+    d.text((36, 216), "right on job listings and career sites.", font=font(17), fill=(220, 252, 231))
     return img
 
 
