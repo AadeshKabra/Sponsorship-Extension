@@ -3,6 +3,12 @@
 Shows USCIS H-1B petition history for the company you're looking at on LinkedIn Jobs and other job sites.
 Data source: [USCIS H-1B Employer Data Hub](https://www.uscis.gov/tools/reports-and-studies/h-1b-employer-data-hub).
 
+<p>
+  <img src="store/screenshots/1.png" alt="Pop-up showing Google's H-1B approvals by fiscal year" width="32%">
+  <img src="store/screenshots/2.png" alt="Mailchimp matched to its parent company Intuit" width="32%">
+  <img src="store/screenshots/3.png" alt="Choosing between two USCIS employers named OpenAI" width="32%">
+</p>
+
 ## Status
 - [x] **Phase 1: data pipeline** (USCIS files → compact index)
 - [x] **Phase 2: core extension** (index loading, local name matching, popup search)
