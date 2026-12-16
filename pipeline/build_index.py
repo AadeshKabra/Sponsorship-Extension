@@ -149,7 +149,8 @@ def iter_rows(path: Path):
         if not row or not any(c.strip() for c in row):
             continue
         employer = (get(row, "employer") or "").strip()
-        if not employer:
+        # The hub's newer exports write a missing employer as the text "Null".
+        if not employer or employer.upper() == "NULL":
             continue
         year = to_int(get(row, "year")) or file_year
         if not year:

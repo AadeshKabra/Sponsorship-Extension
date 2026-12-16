@@ -19,10 +19,17 @@ const MAX_CANDIDATES = 8;
 const COMMON_TOKEN_DF = 4000; // tokens in more employers than this don't generate candidates alone
 const DOMINANCE_RATIO = 20; // a prefix-extended employer this many times bigger makes an exact hit ambiguous
 
-export function volume(e) {
+/** Approvals (initial + continuing), over all years or only the given ones. */
+export function volume(e, years = null) {
   let v = 0;
-  for (const c of Object.values(e.y)) v += c[0] + c[2];
+  for (const [y, c] of Object.entries(e.y)) if (!years || years.has(y)) v += c[0] + c[2];
   return v;
+}
+
+/** The last 3 complete fiscal years in the index, the same window the verdict uses. */
+function recentWindow(index) {
+  const partial = new Set((index.partial || []).map(String));
+  return new Set((index.years || []).map(String).filter((y) => !partial.has(y)).slice(-3));
 }
 
 export class Matcher {
@@ -40,11 +47,14 @@ export class Matcher {
     this.byDba = new Map();
     this.postings = new Map(); // token -> employer positions
     this.vol = new Float64Array(this.employers.length);
+    this.recentVol = new Float64Array(this.employers.length);
+    const recentYears = recentWindow(index);
 
     this.employers.forEach((e, i) => {
       this.byKey.set(e.k, i);
       pushMap(this.byCompact, e.k.replaceAll(" ", ""), i);
       this.vol[i] = volume(e);
+      this.recentVol[i] = volume(e, recentYears);
       const toks = new Set(e.k.split(" "));
       for (const d of e.d || []) {
         const dk = normalize(d);
@@ -159,15 +169,18 @@ export class Matcher {
     return idxs.map((i) => ({ ...this.employers[i], volume: this.vol[i] }));
   }
 
-  /** Employers whose key starts with "q " and dwarf every exact hit. */
+  /** Employers whose key starts with "q " and dwarf every exact hit, overall or in recent
+   *  years (OPENAI LLC is nearly idle; OPENAI OPCO LLC now files for OpenAI). */
   #dominatingExtensions(q, exactIdxs) {
     const exactVol = Math.max(...exactIdxs.map((i) => this.vol[i]));
+    const exactRecent = Math.max(...exactIdxs.map((i) => this.recentVol[i]));
     const out = [];
     const prefix = q + " ";
     let lo = lowerBound(this.sortedKeys, prefix);
     for (; lo < this.sortedKeys.length && this.sortedKeys[lo].startsWith(prefix); lo++) {
       const i = this.byKey.get(this.sortedKeys[lo]);
-      if (this.vol[i] >= Math.max(DOMINANCE_RATIO * exactVol, 20)) out.push(i);
+      if (this.vol[i] >= Math.max(DOMINANCE_RATIO * exactVol, 20) ||
+          this.recentVol[i] >= Math.max(DOMINANCE_RATIO * exactRecent, 20)) out.push(i);
     }
     return out.sort((a, b) => this.vol[b] - this.vol[a]);
   }

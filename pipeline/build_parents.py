@@ -177,20 +177,28 @@ def load_edges(cache: Path, refresh: bool):
     return labels, edges, investors
 
 
-def volume(e) -> int:
-    return sum(c[0] + c[2] for c in e["y"].values())
+def volume(e, years=None) -> int:
+    return sum(c[0] + c[2] for y, c in e["y"].items() if years is None or y in years)
+
+
+def recent_window(index) -> set[str]:
+    """The last 3 complete fiscal years, as in the extension's matcher and verdict."""
+    partial = {str(y) for y in index.get("partial") or []}
+    return set([str(y) for y in index.get("years") or [] if str(y) not in partial][-3:])
 
 
 class Uscis:
     """Exact-name lookups against the built index, mirroring the extension's matcher."""
 
     def __init__(self, index, aliases):
-        self.vol = {}
+        self.vol, self.recent = {}, {}
+        recent = recent_window(index)
         self.by_key, self.by_compact, self.by_dba = {}, defaultdict(list), defaultdict(list)
         for e in index["employers"]:
             k = e["k"]
             self.by_key[k] = k
             self.vol[k] = volume(e)
+            self.recent[k] = volume(e, recent)
             self.by_compact[k.replace(" ", "")].append(k)
             for d in e.get("d") or []:
                 dk = normalize(d)
@@ -217,7 +225,9 @@ class Uscis:
         if not hits:
             return []
         top = max(self.vol[k] for k in hits)
-        if any(self.vol[k] >= max(DOMINANCE_RATIO * top, 20) for k in self._extensions(q)):
+        top_recent = max(self.recent[k] for k in hits)
+        if any(self.vol[k] >= max(DOMINANCE_RATIO * top, 20) or
+               self.recent[k] >= max(DOMINANCE_RATIO * top_recent, 20) for k in self._extensions(q)):
             return []  # a much bigger "Q ..." employer: the matcher calls this ambiguous
         return list(hits)
 

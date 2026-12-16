@@ -140,3 +140,10 @@ test("picked and parent names still work with the picker", popts, () => {
   const r = mp.match("Mailchimp", { MAILCHIMP: ["STRIPE"] });
   assert.equal(r.status, "picked");
 });
+
+test("a nearly idle exact match yields to the entity that files now", opts, () => {
+  // OPENAI LLC filed in 2019-2022; OPENAI OPCO LLC files for OpenAI today.
+  const r = m.match("OpenAI");
+  assert.equal(r.status, "ambiguous");
+  assert.equal(r.candidates[0].k, "OPENAI OPCO");
+});

@@ -55,15 +55,23 @@ Serve the `extension` folder (`python -m http.server 8765 --bind 127.0.0.1 --dir
 Requires Python 3.10+ and no extra packages.
 
 ```powershell
-# 1. Download FY2009–FY2023 yearly CSVs into data/raw
+# 1. Download FY2009–FY2022 yearly CSVs into data/raw (FY2023's file is partial; see step 2)
 python pipeline/download_data.py --since 2019
 
-# 2. (Optional) FY2024+: on the Data Hub, open Crosstab View, select the year(s),
-#    click Download, choose CSV, and save the file into data/raw/
+# 2. FY2023+: export each year from the Data Hub (below) into data/raw/
 
-# 3. Build the index
-python pipeline/build_index.py --input data/raw --out dist --since 2019
+# 3. Build the index, then the parent-company table (it depends on the index)
+python pipeline/build_index.py --input data/raw --out dist --since 2019 --copy-to extension/data
+python pipeline/build_parents.py
 ```
+
+**Exporting a year from the Data Hub.** The download button doesn't work in the dashboard embedded on
+uscis.gov, and it may also fail in a Chrome profile with many extensions. What worked: open the dashboard
+directly at https://bigdataanalyticspub-sb.uscis.dhs.gov/views/H1BEmployerDataHub-Final/H1B-EmployerDataHub,
+go to **Crosstab View** (the table, not the charts), set Fiscal Year to one year, then **Download to Excel** →
+**Employer Information** → **CSV**. One year is 13–16 MB (~60,000 rows), UTF-16 and tab-separated. To check
+it's complete: the "Line by line" numbers run 1..N without gaps and the names reach "ZZ...". The "Top 100"
+chart export (`Approvals_Receipts.csv`) is not the right file.
 
 Output:
 - `dist/h1b-index.json.gz` is the index the extension loads (format: [docs/index-format.md](docs/index-format.md))
@@ -106,15 +114,21 @@ python pipeline/query.py --stats "Stripe" "Meta Platforms, Inc." "Procogia"
 - **uscis.gov returns 403 to Python's HTTP client**, so `download_data.py` uses `curl`.
 - **FY2019–2021 cut employer names at 34 characters** (about 10% of rows). Cut-off names are merged into
   the full-name employer when there's exactly one match in the same state (~1,400 merged).
-- **The FY2023 yearly file is partial.** It was last updated May 2023, mid fiscal year. For complete FY2023 and
-  FY2024+, export from the hub's Crosstab view into `data/raw/`. Exports are matched by fiscal year,
-  so remove `h1b_datahubexport-2023.csv` if your export also covers FY2023.
+- **The FY2023 yearly file is partial.** It was last updated May 2023, mid fiscal year, and has 38,315 initial
+  approvals against 194,800 in the full export. Only the first file per fiscal year (alphabetical) is used, so
+  move `h1b_datahubexport-2023.csv` out of `data/raw/` when you add an FY2023 export.
+- **Exports write a missing employer as the text "Null"** (a handful of rows a year). These are skipped.
+- **Old entities stop filing.** OPENAI LLC filed through FY2022; OPENAI OPCO LLC files for OpenAI now. The
+  matcher treats an exact name as ambiguous when a longer name dwarfs it in the last 3 years as well as overall,
+  so "OpenAI" offers OpenAI OpCo first instead of a misleading "some".
 - **DBA names** ("0965688 BC LTD DBA PROCOGIA") are kept as aliases in the `d` field. The legal name stays the key.
 - USCIS data-entry typos exist (e.g. `0965688 BC` and `0956588 BC`, both DBA Procogia). Grouping those is left
   to the brand/alias layer.
 
-### Current build (FY2019–2023)
-268,788 rows → 119,685 employers (72,372 with at least one initial approval), 3.0 MB gzipped.
+### Current build (FY2019–2026)
+483,003 rows → 175,353 employers, 4.7 MB gzipped. FY2019–2022 from the yearly files, FY2023–2026 from Data Hub
+exports. "Recent" in verdicts = FY2024–FY2026. FY2024's total approvals (399,399) match USCIS's annual report
+to Congress (399,402). Parent-company table: 19,128 brands, 619 kB.
 
 ## Tests
 ```powershell
@@ -128,7 +142,7 @@ must pass the same cases, so names from job pages produce the same keys as the U
 ## Layout
 ```
 extension/  the Chrome extension (manifest, background worker, popup/, content/, ui/, lib/, data/)
-pipeline/   normalize.py, build_index.py, download_data.py, query.py
+pipeline/   normalize.py, build_index.py, download_data.py, build_parents.py, query.py
 tests/      Python + JS tests, shared normalization cases
 docs/       index format
 data/raw/   downloaded USCIS files (git-ignored)
