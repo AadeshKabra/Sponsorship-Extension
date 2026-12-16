@@ -5,7 +5,9 @@
 //   2. alias   - built-in brand list (aliases.json), e.g. META -> META PLATFORMS + FACEBOOK
 //   3. exact   - normalized name equals an employer key (or equals it with spaces removed,
 //                or equals a DBA name)
-//   4. fuzzy   - token overlap weighted by rarity, ranked by score then H-1B volume
+//   4. parent  - brand/subsidiary whose parent company files (parents.json.gz, built from
+//                Wikidata by pipeline/build_parents.py), e.g. MAILCHIMP -> INTUIT
+//   5. fuzzy   - token overlap weighted by rarity, ranked by score then H-1B volume
 //
 // An exact hit is downgraded to "ambiguous" when a much bigger employer starts with the
 // same words (query "Meta" exactly matches a tiny "META" but META PLATFORMS is the one
@@ -27,8 +29,10 @@ export class Matcher {
   /**
    * @param {{employers: object[]}} index  parsed h1b-index.json
    * @param {Record<string,string[]>} aliases  normalized brand -> employer keys
+   * @param {Record<string,{k: string[], p: string[], q: string}>} parents  normalized brand ->
+   *   parent's employer keys, display path (brand ... parent), Wikidata id
    */
-  constructor(index, aliases = {}) {
+  constructor(index, aliases = {}, parents = {}) {
     this.index = index;
     this.employers = index.employers;
     this.byKey = new Map();
@@ -60,6 +64,13 @@ export class Matcher {
       const idxs = keys.map((k) => this.byKey.get(k)).filter((i) => i !== undefined);
       if (idxs.length) this.aliases.set(normalize(brand), idxs);
     }
+
+    this.parents = new Map();
+    for (const [brand, e] of Object.entries(parents)) {
+      if (brand.startsWith("_")) continue;
+      const idxs = e.k.map((k) => this.byKey.get(k)).filter((i) => i !== undefined);
+      if (idxs.length) this.parents.set(brand, { idxs, path: e.p, wikidata: e.q });
+    }
   }
 
   idf(token) {
@@ -71,7 +82,8 @@ export class Matcher {
    * @param {string} query  company name as shown on a page or typed by the user
    * @param {Record<string,string[]>} picks  normalized query -> employer keys the user chose
    * @returns {{query, normalized, status, matches: object[], candidates: object[]}}
-   *   status: picked | alias | exact | likely | ambiguous | none
+   *   status: picked | alias | exact | parent | likely | ambiguous | none
+   *   via (status "parent" only): {path: ["Mailchimp", "Intuit"], url: Wikidata page}
    *   matches: the employer entries to show (several for brands with many entities)
    *   candidates: other plausible employers, for "not this company?"
    */
@@ -98,6 +110,13 @@ export class Matcher {
         return result;
       }
       return this.#finish(result, "exact", exact, q);
+    }
+
+    const parent = this.parents.get(q);
+    if (parent) {
+      this.#finish(result, "parent", parent.idxs, q);
+      result.via = { path: parent.path, url: `https://www.wikidata.org/wiki/${parent.wikidata}` };
+      return result;
     }
 
     const scored = this.#fuzzy(q);

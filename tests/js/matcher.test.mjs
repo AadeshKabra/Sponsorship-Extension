@@ -96,3 +96,47 @@ test("lookups are fast", opts, () => {
   for (const q of ["Stripe", "Capital One Financial", "Acme Robotics", "Infosys", "strip", "Meta"]) m.match(q);
   assert.ok(performance.now() - t0 < 300, "6 lookups took over 300 ms");
 });
+
+// ---- parent companies (parents.json.gz, built from Wikidata) ----
+const parentsUrl = new URL("../../extension/data/parents.json.gz", import.meta.url);
+const haveParents = have && existsSync(parentsUrl);
+const parents = haveParents ? JSON.parse(gunzipSync(readFileSync(parentsUrl)).toString("utf8")) : {};
+const mp = haveParents ? new Matcher(index, aliases, parents) : null;
+const popts = { skip: !haveParents && "parents table not built" };
+
+test("brands resolve to the parent company that files", popts, () => {
+  for (const [q, k, parent] of [["Mailchimp", "INTUIT", "Intuit"], ["TurboTax", "INTUIT", "Intuit"],
+    ["YouTube", "GOOGLE", "Google"], ["Heroku", "SALESFORCE", "Salesforce"]]) {
+    const r = mp.match(q);
+    assert.equal(r.status, "parent", q);
+    assert.ok(keys(r.matches).includes(k), `${q}: ${keys(r.matches)}`);
+    assert.equal(r.via.path.at(-1), parent, q);
+    assert.match(r.via.url, /^https:\/\/www\.wikidata\.org\/wiki\/Q\d+$/);
+  }
+});
+
+test("parents never override a company's own record", popts, () => {
+  for (const [q, status] of [["Stripe", "exact"], ["Waymo", "exact"], ["Meta", "alias"], ["Intuit", "exact"]]) {
+    assert.equal(mp.match(q).status, status, q);
+  }
+});
+
+test("no table entry points at a missing employer, and none passes through an investment firm", popts, () => {
+  let n = 0;
+  for (const [brand, e] of Object.entries(parents)) {
+    if (brand.startsWith("_")) continue;
+    n++;
+    for (const k of e.k) assert.ok(mp.byKey.has(k), `${brand} -> missing ${k}`);
+    assert.ok(e.p.length >= 2 && e.p.length <= 4, brand);
+  }
+  assert.ok(n > 1000, `only ${n} entries`);
+  for (const pe of ["BLACKSTONE", "BAIN CAPITAL", "OAKTREE CAPITAL MANAGEMENT", "KKR"]) {
+    const users = Object.values(parents).filter((e) => e.k?.includes(pe)).length;
+    assert.ok(users < 20, `${pe} is the parent of ${users} brands`);
+  }
+});
+
+test("picked and parent names still work with the picker", popts, () => {
+  const r = mp.match("Mailchimp", { MAILCHIMP: ["STRIPE"] });
+  assert.equal(r.status, "picked");
+});

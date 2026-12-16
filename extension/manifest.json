@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "H-1B Sponsor Check",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "See a company's past H-1B sponsorship (from public USCIS data) while you job hunt. Unofficial.",
   "minimum_chrome_version": "116",
   "action": {

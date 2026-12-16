@@ -21,8 +21,9 @@ export async function loadGzipJson(url) {
 }
 
 /**
- * @param {{indexUrl?: string, aliasesUrl?: string,
+ * @param {{indexUrl?: string, aliasesUrl?: string, parentsUrl?: string,
  *          loadIndex?: () => Promise<object>, loadAliases?: () => Promise<object>,
+ *          loadParents?: () => Promise<object>,
  *          getPicks: () => Promise<object>, setPicks: (p: object) => Promise<void>}} env
  */
 export function createService(env) {
@@ -31,11 +32,14 @@ export function createService(env) {
   function init() {
     ready ??= (async () => {
       const t0 = Date.now();
-      const [index, aliases] = await Promise.all([
+      const [index, aliases, parents] = await Promise.all([
         env.loadIndex ? env.loadIndex() : loadGzipJson(env.indexUrl),
         env.loadAliases ? env.loadAliases() : fetch(env.aliasesUrl).then((r) => r.json()),
+        // Optional: without the parents table, lookups work as before.
+        (env.loadParents ? env.loadParents() : env.parentsUrl ? loadGzipJson(env.parentsUrl) : Promise.resolve({}))
+          .catch(() => ({})),
       ]);
-      const matcher = new Matcher(index, aliases);
+      const matcher = new Matcher(index, aliases, parents);
       const meta = {
         years: index.years,
         partial: index.partial || [],
@@ -63,22 +67,25 @@ export function createService(env) {
     };
   }
 
+  function compact(r) {
+    if (r.summary) {
+      const v = r.summary.verdict;
+      return { level: v.level, label: v.label, detail: v.detail, names: r.matches.map((m) => m.n), status: r.status,
+               via: r.via ? { parent: r.via.path.at(-1), path: r.via.path } : null };
+    }
+    return r.candidates.length
+      ? { level: "ambiguous", label: "Check the company", detail: "Several USCIS employers could match", names: [], status: r.status }
+      : { level: "none", label: "No H-1B record found", detail: "", names: [], status: r.status };
+  }
+
   async function handle(msg) {
     switch (msg?.type) {
       case "lookup":
         return lookup(msg.name);
       case "lookupMany": {
-        // Compact results for badges: {name: {level, label, detail, names}}
+        // Compact results for badges: {name: {level, label, detail, names, status, via}}
         const out = {};
-        for (const name of new Set(msg.names || [])) {
-          const r = await lookup(name);
-          out[name] = r.summary
-            ? { level: r.summary.verdict.level, label: r.summary.verdict.label, detail: r.summary.verdict.detail,
-                names: r.matches.map((m) => m.n), status: r.status }
-            : r.candidates.length
-              ? { level: "ambiguous", label: "Check the company", detail: "Several USCIS employers could match", names: [], status: r.status }
-              : { level: "none", label: "No H-1B record found", detail: "", names: [], status: r.status };
-        }
+        for (const name of new Set(msg.names || [])) out[name] = compact(await lookup(name));
         return out;
       }
       case "suggest": {

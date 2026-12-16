@@ -36,11 +36,18 @@
     return Object.fromEntries(names.map((n) => [n, verdictCache.get(n)]));
   }
 
+  function updateBadges(name, v) {
+    for (const host of document.querySelectorAll(`[${HOST_ATTR}="badge"]`)) {
+      if (host.dataset.name === name) setBadge(host, v);
+    }
+  }
+
   // ---------- badge ----------
   const BADGE_CSS = `
-    :host { all: initial; display: inline-block; vertical-align: middle; margin-left: 6px; }
+    :host { all: initial; display: inline-block; vertical-align: middle; }
     button {
-      all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+      /* The gap from the name lives here: the page's own CSS can override margins on :host. */
+      all: unset; margin-left: 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
       font: 600 11px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
       padding: 3px 7px; border-radius: 999px; white-space: nowrap;
       border: 1px solid transparent;
@@ -87,9 +94,14 @@
     if (!v) return;
     const btn = host._btn;
     btn.className = v.level;
-    btn.lastChild.textContent = SHORT[v.level] || "H-1B";
-    btn.title = [v.label, v.detail, v.names?.length ? `USCIS: ${v.names.join(", ")}` : ""]
-      .filter(Boolean).join("\n") + "\nClick for details";
+    const parent = v.via?.parent;
+    const short = parent && parent.length > 18 ? `${parent.slice(0, 17)}…` : parent;
+    btn.lastChild.textContent = (SHORT[v.level] || "H-1B") + (short ? ` · ${short}` : "");
+    btn.title = [
+      v.label, v.detail,
+      v.via ? `Via parent company: ${v.via.path.join(" → ")} (Wikidata)` : "",
+      v.names?.length ? `USCIS: ${v.names.join(", ")}` : "",
+    ].filter(Boolean).join("\n") + "\nClick for details";
   }
 
   // ---------- panel ----------
@@ -143,10 +155,7 @@
   async function refreshAfterChoice(name, msg) {
     await openPanel(name, msg);
     verdictCache.delete(name);
-    const v = (await verdicts([name]))[name];
-    for (const host of document.querySelectorAll(`[${HOST_ATTR}="badge"]`)) {
-      if (host.dataset.name === name) setBadge(host, v);
-    }
+    updateBadges(name, (await verdicts([name]))[name]);
   }
 
   // ---------- scanning ----------

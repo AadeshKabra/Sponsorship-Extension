@@ -186,6 +186,10 @@ if (haveIndex) {
   service = createService({
     loadIndex: async () => JSON.parse(gunzipSync(readFileSync(indexUrl)).toString("utf8")),
     loadAliases: async () => JSON.parse(src("data/aliases.json")),
+    loadParents: async () => {
+      const p = new URL("../../extension/data/parents.json.gz", import.meta.url);
+      return existsSync(p) ? JSON.parse(gunzipSync(readFileSync(p)).toString("utf8")) : {};
+    },
     getPicks: async () => picks,
     setPicks: async () => {},
   });
@@ -242,6 +246,23 @@ test("content script on LinkedIn's new layout: badge inline after each name", { 
   w.document.body.append(w.document.createElement("div"));
   await new Promise((r) => setTimeout(r, 700));
   assert.equal(badgesIn(w).length, 3);
+});
+
+const haveParents = haveIndex && existsSync(new URL("../../extension/data/parents.json.gz", import.meta.url));
+test("a brand's badge names the parent company that files", { skip: !haveParents && "parents table not built" }, async () => {
+  const html = `<main>${newCard("1", [["cvajr9 cvajx1 title", "Software Engineer"], [CO, "Mailchimp"], ["cvajr9 loc", "Atlanta, GA"]])}</main>`;
+  const { w } = withContentScript("https://www.linkedin.com/jobs/search-results/?keywords=x", html);
+  const host = await waitFor(() => badgesIn(w).find((h) => badgeClass(h) !== "loading"));
+  assert.equal(badgeClass(host), "strong");
+  assert.match(host.shadowRoot.textContent, /H-1B: sponsors · Intuit/);
+  assert.match(host.shadowRoot.querySelector("button").title, /Mailchimp → Intuit \(Wikidata\)/);
+  host.shadowRoot.querySelector("button").click();
+  const panel = await waitFor(() => {
+    const p = w.document.querySelector('[data-h1b-host="panel"]');
+    return p && /INTUIT/.test(p.shadowRoot.textContent) && p;
+  });
+  assert.match(panel.shadowRoot.textContent, /Matched via parent company: Mailchimp → Intuit/);
+  assert.ok(panel.shadowRoot.querySelector('a[href^="https://www.wikidata.org/wiki/Q"]'));
 });
 
 test("clicking a badge opens the panel with the full record", { skip: !haveIndex && "index not built" }, async () => {

@@ -7,7 +7,8 @@ Data source: [USCIS H-1B Employer Data Hub](https://www.uscis.gov/tools/reports-
 - [x] **Phase 1: data pipeline** (USCIS files → compact index)
 - [x] **Phase 2: core extension** (index loading, local name matching, popup search)
 - [x] **Phase 3: job-site integration** (badges on LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby; popup detects the company on any page)
-- [ ] Phase 4: smarter name resolution (Wikidata/EDGAR, search + AI resolver backend)
+- [x] **Phase 4a: parent companies** (brand → parent's USCIS record, built offline from Wikidata)
+- [ ] Phase 4b: search + AI resolver backend for names no table covers (needs a hosted service and API keys)
 - [ ] Phase 5: Chrome Web Store release
 
 ## Install the extension (development)
@@ -39,7 +40,10 @@ site. If a site changes its layout and badges stop appearing, that file is the o
 2. **Brand list**: [extension/data/aliases.json](extension/data/aliases.json) maps brands to legal entities (Meta → META PLATFORMS + FACEBOOK).
 3. **Exact**: the normalized name equals a USCIS name, its spacing variant, or a DBA name. If a much bigger employer
    starts with the same words (a tiny "META" vs META PLATFORMS), it asks you instead.
-4. **Fuzzy**: word overlap weighted by how rare each word is, ranked with H-1B volume. Confident → "closest match",
+4. **Parent company**: brands and subsidiaries whose parent files the petitions (Mailchimp → Intuit,
+   YouTube → Google), from [extension/data/parents.json.gz](extension/data/parents.json.gz). The badge names the
+   parent ("H-1B: sponsors · Intuit") and the card links the Wikidata page the link came from.
+5. **Fuzzy**: word overlap weighted by how rare each word is, ranked with H-1B volume. Confident → "closest match",
    otherwise "Which one did you mean?".
 
 ### Preview the popup without installing
@@ -69,6 +73,29 @@ Output:
 6-category layout (New Employment, Change of Employer, ...), in UTF-8 or UTF-16, comma- or tab-separated.
 If a fiscal year appears in two files, only the first file (alphabetical) is used.
 If USCIS changes the headers again, the script stops and prints the headers it found.
+
+### Parent companies (Phase 4a)
+```powershell
+python pipeline/build_parents.py            # reuses data/wikidata/*.csv if present
+python pipeline/build_parents.py --refresh  # re-download from Wikidata (a few minutes)
+```
+Pulls every "parent organization", "has subsidiary" and single-owner "owned by" link from Wikidata through the
+QLever mirror (qlever.dev; Wikidata's own query service times out on queries this large), then keeps a brand
+only if its parent is a USCIS employer and the brand doesn't file under its own name. Rules that keep it honest:
+- Only items that look like companies (official website, headquarters, industry or employee count). This drops
+  the patents and artworks Wikidata also lists as "owned by" companies.
+- Never walks up through an investment firm: DoubleTree → Hilton → Blackstone must not show Blackstone's record.
+  Firms are found by their Wikidata type, and also by shape, because Wikidata types Bain Capital only as a
+  "business": an investor-style name, 15+ brands, and brands that mostly don't carry the parent's name.
+- Ignores relationships Wikidata marks as ended (past owners).
+- [pipeline/parents_exclude.json](pipeline/parents_exclude.json) lists items the walk must never pass through, with the
+  reason, for stale links no rule catches (Lincoln Financial Media, sold in 2015). Add one and rerun the build.
+- "Owned by" counts only when there's exactly one owner. Several owners usually means shareholders or a joint venture.
+- A brand that starts a real employer's name (Twitch → TWITCH INTERACTIVE) is left to the normal matching.
+- If two Wikidata items share a name but lead to different employers, the name is dropped.
+
+The table is built offline so the extension makes no network calls. Wikidata's live API also rate-limits
+quickly, which ruled out looking names up from each user's browser.
 
 ### Check the data by hand
 ```powershell

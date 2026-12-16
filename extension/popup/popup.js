@@ -19,6 +19,7 @@ async function send(msg) {
     localService = createService({
       indexUrl: new URL("../data/h1b-index.json.gz", import.meta.url).href,
       aliasesUrl: new URL("../data/aliases.json", import.meta.url).href,
+      parentsUrl: new URL("../data/parents.json.gz", import.meta.url).href,
       getPicks: async () => JSON.parse(localStorage.getItem("picks") || "{}"),
       setPicks: async (p) => localStorage.setItem("picks", JSON.stringify(p)),
     });

@@ -113,9 +113,15 @@
       h("div", { class: "matched" },
         h("div", { class: "names" }, names.length > 3 ? `${names.slice(0, 3).join(" · ")} + ${names.length - 3} more` : names.join(" · ")),
         h("div", { class: "via" },
-          `Matched by ${VIA[r.status] || r.status}`,
+          r.via
+            ? [`Matched via parent company: ${r.via.path.join(" → ")} · source: `,
+               h("a", { href: r.via.url, target: "_blank", rel: "noopener noreferrer" }, "Wikidata")]
+            : `Matched by ${VIA[r.status] || r.status}`,
           r.status === "picked" ? [" · ", h("button", { class: "link", onclick: () => actions.onUnpick() }, "undo")] : null),
       ),
+      r.via
+        ? h("p", { class: "note" }, `These are ${r.via.path.at(-1)}'s petitions. Jobs at ${r.via.path[0]} may be filed under this parent, or under another entity. If you know the right one, use “Not this company?” below.`)
+        : null,
       yearTable(s.years),
     ];
     if (s.years.some((y) => y.partial)) {
@@ -130,7 +136,7 @@
         h("summary", {}, "Not this company? / Add a related company"),
         candidateList(r.candidates, r.matches.map((m) => m.k), actions)));
     }
-    return nodes;
+    return nodes.filter(Boolean);
   }
 
   function verdictBox(v) {

@@ -1,0 +1,4 @@
+{
+  "_comment": "Wikidata items the parent walk must never pass through, with the reason. Use for stale or wrong links that the build's general rules can't catch. Find an item's id in the card's Wikidata link or on wikidata.org.",
+  "Q6550668": "Lincoln Financial Media: sold to Entercom (now Audacy) in 2015, but Wikidata still lists it as the parent of Audacy, Gray Media and Raycom, and as a subsidiary of Lincoln National"
+}
