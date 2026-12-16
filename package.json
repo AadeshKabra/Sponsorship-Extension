@@ -3,7 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test \"tests/js/*.test.mjs\"",
+    "test": "node --test --test-timeout=30000 \"tests/js/*.test.mjs\"",
     "test:py": "python -m unittest discover -s tests"
+  },
+  "devDependencies": {
+    "jsdom": "^25.0.1"
   }
 }

@@ -5,7 +5,7 @@
   <title>H-1B Sponsor Check</title>
   <link rel="stylesheet" href="popup.css">
 </head>
-<body>
+<body class="h1b-root">
   <header>
     <h1>H-1B Sponsor Check</h1>
     <span id="coverage" class="muted"></span>
@@ -14,6 +14,7 @@
   <form id="search-form" autocomplete="off">
     <input id="q" type="search" placeholder="Company name, e.g. Stripe" autofocus aria-label="Company name">
   </form>
+  <div id="detected" class="muted" hidden></div>
 
   <main id="result" aria-live="polite"></main>
 
@@ -22,6 +23,7 @@
     not job openings.
   </footer>
 
+  <script src="../ui/card.js"></script>
   <script type="module" src="popup.js"></script>
 </body>
 </html>

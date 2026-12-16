@@ -6,7 +6,7 @@ Data source: [USCIS H-1B Employer Data Hub](https://www.uscis.gov/tools/reports-
 ## Status
 - [x] **Phase 1: data pipeline** (USCIS files → compact index)
 - [x] **Phase 2: core extension** (index loading, local name matching, popup search)
-- [ ] Phase 3: job-site integration (LinkedIn first)
+- [x] **Phase 3: job-site integration** (badges on LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby; popup detects the company on any page)
 - [ ] Phase 4: smarter name resolution (Wikidata/EDGAR, search + AI resolver backend)
 - [ ] Phase 5: Chrome Web Store release
 
@@ -21,6 +21,18 @@ Data source: [USCIS H-1B Employer Data Hub](https://www.uscis.gov/tools/reports-
 4. Pin "H-1B Sponsor Check" from the puzzle-piece menu, click it, and type a company name.
 
 After changing extension code, click the reload icon on the extension's card in `chrome://extensions`.
+
+### On job sites
+- **LinkedIn, Indeed:** a colored badge appears next to the company name on the open job *and on every job card in
+  the results list*: green "sponsors", yellow "some", grey "not recent", red "no record", blue "check" (several
+  possible employers). Click a badge for the full record in a side panel (Esc closes it).
+- **Greenhouse, Lever, Workday, Ashby job pages:** a badge appears in the bottom-right corner.
+- **Any other page** (e.g. a company's own careers site): click the toolbar icon. The popup detects the company
+  from the page (job-posting metadata, site name, or domain) and looks it up. This uses Chrome's `activeTab`
+  permission, so the extension can only read a page you click it on.
+
+Company names are read by [extension/content/extract.js](extension/content/extract.js), which has one adapter per
+site. If a site changes its layout and badges stop appearing, that file is the one to update.
 
 ### How a company name is matched (all local, no network)
 1. **Your choice**: if you picked an employer for this name before ("Use" / "+ Add"), that wins.
@@ -80,14 +92,15 @@ python pipeline/query.py --stats "Stripe" "Meta Platforms, Inc." "Procogia"
 ## Tests
 ```powershell
 python -m unittest discover -s tests -v   # pipeline
-npm test                                  # JS normalizer + matcher (uses the built index)
+npm install                               # once: installs jsdom for the page tests
+npm test                                  # JS: normalizer, matcher, extractors, content script
 ```
 `tests/normalize_cases.json` holds the name-normalization cases. The extension's JavaScript normalizer
 must pass the same cases, so names from job pages produce the same keys as the USCIS data.
 
 ## Layout
 ```
-extension/  the Chrome extension (manifest, background worker, popup, lib/, data/)
+extension/  the Chrome extension (manifest, background worker, popup/, content/, ui/, lib/, data/)
 pipeline/   normalize.py, build_index.py, download_data.py, query.py
 tests/      Python + JS tests, shared normalization cases
 docs/       index format

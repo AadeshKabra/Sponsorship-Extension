@@ -3,6 +3,7 @@
 //
 // Messages:
 //   {type: "lookup", name}           -> match + summary
+//   {type: "lookupMany", names}      -> compact verdicts for page badges
 //   {type: "suggest", name}          -> candidate list for the picker
 //   {type: "pick", query, keys}      -> remember the user's choice, then lookup
 //   {type: "unpick", query}          -> forget it, then lookup
@@ -20,7 +21,8 @@ export async function loadGzipJson(url) {
 }
 
 /**
- * @param {{indexUrl: string, aliasesUrl: string,
+ * @param {{indexUrl?: string, aliasesUrl?: string,
+ *          loadIndex?: () => Promise<object>, loadAliases?: () => Promise<object>,
  *          getPicks: () => Promise<object>, setPicks: (p: object) => Promise<void>}} env
  */
 export function createService(env) {
@@ -30,8 +32,8 @@ export function createService(env) {
     ready ??= (async () => {
       const t0 = Date.now();
       const [index, aliases] = await Promise.all([
-        loadGzipJson(env.indexUrl),
-        fetch(env.aliasesUrl).then((r) => r.json()),
+        env.loadIndex ? env.loadIndex() : loadGzipJson(env.indexUrl),
+        env.loadAliases ? env.loadAliases() : fetch(env.aliasesUrl).then((r) => r.json()),
       ]);
       const matcher = new Matcher(index, aliases);
       const meta = {
@@ -65,6 +67,20 @@ export function createService(env) {
     switch (msg?.type) {
       case "lookup":
         return lookup(msg.name);
+      case "lookupMany": {
+        // Compact results for badges: {name: {level, label, detail, names}}
+        const out = {};
+        for (const name of new Set(msg.names || [])) {
+          const r = await lookup(name);
+          out[name] = r.summary
+            ? { level: r.summary.verdict.level, label: r.summary.verdict.label, detail: r.summary.verdict.detail,
+                names: r.matches.map((m) => m.n), status: r.status }
+            : r.candidates.length
+              ? { level: "ambiguous", label: "Check the company", detail: "Several USCIS employers could match", names: [], status: r.status }
+              : { level: "none", label: "No H-1B record found", detail: "", names: [], status: r.status };
+        }
+        return out;
+      }
       case "suggest": {
         const { matcher } = await init();
         return matcher.suggest(msg.name).map(slim);

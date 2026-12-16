@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "H-1B Sponsor Check",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "See a company's past H-1B sponsorship (from public USCIS data) while you job hunt. Unofficial.",
   "minimum_chrome_version": "116",
   "action": {
@@ -12,5 +12,20 @@
     "service_worker": "background.js",
     "type": "module"
   },
-  "permissions": ["storage"]
+  "permissions": ["storage", "activeTab", "scripting"],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.linkedin.com/*",
+        "https://*.indeed.com/*",
+        "https://boards.greenhouse.io/*",
+        "https://job-boards.greenhouse.io/*",
+        "https://jobs.lever.co/*",
+        "https://*.myworkdayjobs.com/*",
+        "https://jobs.ashbyhq.com/*"
+      ],
+      "js": ["ui/card.js", "content/extract.js", "content/content.js"],
+      "run_at": "document_idle"
+    }
+  ]
 }
