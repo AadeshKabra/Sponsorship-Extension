@@ -9,13 +9,14 @@ Data source: [USCIS H-1B Employer Data Hub](https://www.uscis.gov/tools/reports-
 - [x] **Phase 3: job-site integration** (badges on LinkedIn, Indeed, Greenhouse, Lever, Workday, Ashby; popup detects the company on any page)
 - [x] **Phase 4a: parent companies** (brand → parent's USCIS record, built offline from Wikidata)
 - [ ] Phase 4b: search + AI resolver backend for names no table covers (needs a hosted service and API keys)
-- [ ] Phase 5: Chrome Web Store release
+- [x] **Phase 5: Chrome Web Store release package** (icons, privacy policy, listing, screenshots, upload zip); submission pending
 
 ## Install the extension (development)
 
 1. Build the index into the extension (once, and again after a data update):
    ```powershell
-   python pipeline/build_index.py --input data/raw --out dist --since 2019 --partial 2023 --copy-to extension/data
+   python pipeline/build_index.py --input data/raw --out dist --since 2019 --copy-to extension/data
+   python pipeline/build_parents.py
    ```
 2. In Chrome, open `chrome://extensions` and switch on **Developer mode** (top right).
 3. Click **Load unpacked** and choose the `extension` folder.
@@ -49,6 +50,24 @@ site. If a site changes its layout and badges stop appearing, that file is the o
 ### Preview the popup without installing
 Serve the `extension` folder (`python -m http.server 8765 --bind 127.0.0.1 --directory extension`) and open
 `http://127.0.0.1:8765/popup/popup.html?q=Stripe`. Outside Chrome the popup runs the lookup in the page itself.
+
+## Release to the Chrome Web Store
+
+```powershell
+python store/package.py      # checks the manifest's files, writes dist/h1b-sponsor-check-<version>.zip
+```
+- **Listing text, permission justifications and privacy answers:** [store/LISTING.md](store/LISTING.md)
+- **Privacy policy:** [PRIVACY.md](PRIVACY.md), linked from the listing by its GitHub URL
+- **Graphics:** `extension/icons/icon128.png`, `store/promo-440x280.png`, `store/screenshots/*.png` (1280x800)
+
+To publish an update (new data, a fix): bump `version` in [extension/manifest.json](extension/manifest.json),
+run `python store/package.py`, and upload the zip under **Package** in the Developer Dashboard.
+
+Regenerating the graphics: `python store/make_assets.py` redraws the icons and promo tile (needs Pillow).
+The screenshots come from [store/screenshots.html](store/screenshots.html), which renders the real pop-up code:
+serve the repo root (`python -m http.server 8765 --bind 127.0.0.1`), then for N in 1-3 run headless Chrome with
+`--headless=new --window-size=1280,800 --virtual-time-budget=15000 --screenshot=store/screenshots/N.png
+"http://127.0.0.1:8765/store/screenshots.html?shot=N"`.
 
 ## Phase 1: build the index
 
@@ -143,6 +162,7 @@ must pass the same cases, so names from job pages produce the same keys as the U
 ```
 extension/  the Chrome extension (manifest, background worker, popup/, content/, ui/, lib/, data/)
 pipeline/   normalize.py, build_index.py, download_data.py, build_parents.py, query.py
+store/      Web Store listing, graphics, screenshot page, package.py
 tests/      Python + JS tests, shared normalization cases
 docs/       index format
 data/raw/   downloaded USCIS files (git-ignored)

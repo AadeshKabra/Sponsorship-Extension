@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "test": "node --test --test-timeout=30000 \"tests/js/*.test.mjs\"",
-    "test:py": "python -m unittest discover -s tests"
+    "test:py": "python -m unittest discover -s tests",
+    "package": "python store/package.py"
   },
   "devDependencies": {
     "jsdom": "^25.0.1"

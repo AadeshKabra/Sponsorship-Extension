@@ -1,18 +1,32 @@
 {
   "manifest_version": 3,
   "name": "H-1B Sponsor Check",
-  "version": "0.3.0",
-  "description": "See a company's past H-1B sponsorship (from public USCIS data) while you job hunt. Unofficial.",
+  "version": "1.0.0",
+  "description": "See a company's H-1B sponsorship history from public USCIS data while you browse LinkedIn and job sites. Unofficial.",
   "minimum_chrome_version": "116",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
   "action": {
     "default_title": "H-1B Sponsor Check",
-    "default_popup": "popup/popup.html"
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
   },
   "background": {
     "service_worker": "background.js",
     "type": "module"
   },
-  "permissions": ["storage", "activeTab", "scripting"],
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
   "content_scripts": [
     {
       "matches": [
@@ -24,8 +38,13 @@
         "https://*.myworkdayjobs.com/*",
         "https://jobs.ashbyhq.com/*"
       ],
-      "js": ["ui/card.js", "content/extract.js", "content/content.js"],
+      "js": [
+        "ui/card.js",
+        "content/extract.js",
+        "content/content.js"
+      ],
       "run_at": "document_idle"
     }
-  ]
+  ],
+  "homepage_url": "https://github.com/AadeshKabra/Sponsorship-Extension"
 }

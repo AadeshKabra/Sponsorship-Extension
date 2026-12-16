@@ -50,6 +50,7 @@
 .h1b-root .cands .btns { display: flex; gap: 4px; flex: none; }
 .h1b-root button { font: inherit; font-size: 12px; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--soft); color: var(--fg); cursor: pointer; }
 .h1b-root button:hover { border-color: var(--accent); }
+.h1b-root a { color: var(--accent); }
 .h1b-root button.link { border: none; background: none; color: var(--accent); padding: 0; }
 .h1b-root details { margin-top: 8px; }
 .h1b-root summary { cursor: pointer; color: var(--accent); font-size: 12px; }
@@ -74,6 +75,7 @@
   }
 
   const fmt = (n) => Number(n).toLocaleString();
+  const approvals = (n) => `${fmt(n)} approval${Number(n) === 1 ? "" : "s"}`;
 
   const VIA = {
     picked: "your choice",
@@ -129,7 +131,7 @@
     }
     if (s.locations.length) {
       nodes.push(h("h2", {}, "Filed from"),
-        h("ul", { class: "locs" }, s.locations.map(([loc, n]) => h("li", {}, `${loc} `, h("span", { class: "muted" }, `(${fmt(n)} approvals)`)))));
+        h("ul", { class: "locs" }, s.locations.map(([loc, n]) => h("li", {}, `${loc} `, h("span", { class: "muted" }, `(${approvals(n)})`)))));
     }
     if (r.candidates.length) {
       nodes.push(h("details", {},
@@ -160,7 +162,7 @@
   function candidateList(cands, currentKeys, actions) {
     return h("ul", { class: "cands" }, cands.map((c) => {
       const loc = c.l?.[0] ? `${c.l[0][0]}, ${c.l[0][1]}` : "";
-      const sub = [loc, `${fmt(c.volume)} approvals, all years`, c.d?.length ? `DBA ${c.d.join(", ")}` : ""].filter(Boolean).join(" · ");
+      const sub = [loc, `${approvals(c.volume)}, all years`, c.d?.length ? `DBA ${c.d.join(", ")}` : ""].filter(Boolean).join(" · ");
       return h("li", {},
         h("div", { class: "info" }, h("div", { class: "name" }, c.n), h("div", { class: "sub" }, sub)),
         h("div", { class: "btns" },
